@@ -145,7 +145,7 @@
   }
   .pay-seg {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr 1fr 1fr;
     border: 1.5px solid var(--border);
     border-radius: 11px;
     overflow: hidden;
@@ -167,6 +167,10 @@
   }
   .pay-seg button.active.tr {
     background: var(--accent);
+    color: #fff;
+  }
+  .pay-seg button.active.mx {
+    background: #3d5a80;
     color: #fff;
   }
 
@@ -356,6 +360,7 @@
   }
   .b-ef { background: var(--ok-bg); color: var(--ok); }
   .b-tr { background: var(--warn-bg); color: var(--warn); }
+  .b-mx { background: #e6edf5; color: #2b4566; }
 
   /* Compact Tables */
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -472,6 +477,7 @@
         <div class="pay-seg">
           <button type="button" id="payEf" class="active ef" onclick="setPay('Efectivo')">Efectivo</button>
           <button type="button" id="payTr" class="tr" onclick="setPay('Transferencia / QR')">Transf. / QR</button>
+          <button type="button" id="payMx" class="mx" onclick="setPay('Mixto')">Mixto</button>
         </div>
         <div class="ctrl-split">
           <input type="date" id="salesDate" onchange="saveState()" aria-label="Fecha">
@@ -682,17 +688,24 @@ const PRODUCTS = [
   { id: 'med180', name: '2 medialunas + café', size: '180ml', price: 3000, group: '180' },
   { id: 'dul180', name: '1 dulce + 1 med. + café', size: '180ml', price: 3000, group: '180' },
   { id: 'jyq180', name: '2 med. JyQ + café', size: '180ml', price: 3500, group: '180' },
-  { id: 'san180', name: 'Sándwich + café', size: '180ml', price: 3500, group: '180' },
+  { id: 'sanSal180', name: 'Sándwich salame + café', size: '180ml', price: 3500, group: '180' },
+  { id: 'sanJyq180', name: 'Sándwich JyQ + café', size: '180ml', price: 3500, group: '180' },
 
   { id: 'crio240', name: '10 criollitos + café', size: '240ml', price: 3500, group: '240' },
   { id: 'med240', name: '2 medialunas + café', size: '240ml', price: 3500, group: '240' },
   { id: 'dul240', name: '1 dulce + 1 med. + café', size: '240ml', price: 3500, group: '240' },
   { id: 'jyq240', name: '2 med. JyQ + café', size: '240ml', price: 4000, group: '240' },
-  { id: 'san240', name: 'Sándwich + café', size: '240ml', price: 4000, group: '240' },
+  { id: 'sanSal240', name: 'Sándwich salame + café', size: '240ml', price: 4000, group: '240' },
+  { id: 'sanJyq240', name: 'Sándwich JyQ + café', size: '240ml', price: 4000, group: '240' },
 
   { id: 'caf180', name: 'Café solo / c. leche', size: '180ml', price: 1500, group: 'solo' },
   { id: 'caf240', name: 'Café solo / c. leche', size: '240ml', price: 2000, group: 'solo' },
-  { id: 'ban2med', name: 'Bandeja 2 medialunas', size: 'Sin café', price: 2000, group: 'solo' }
+  { id: 'ban2med', name: 'Bandeja 2 medialunas', size: 'Sin café', price: 2000, group: 'solo' },
+  { id: 'sanSalSolo', name: 'Sándwich salame', size: 'Sin café', price: 3000, group: 'solo' },
+  { id: 'sanJyqSolo', name: 'Sándwich JyQ', size: 'Sin café', price: 3000, group: 'solo' },
+  { id: 'ban2jyq', name: 'Bandeja 2 med. JyQ', size: 'Sin café', price: 3000, group: 'solo' },
+  { id: 'banDulSolo', name: 'Bandeja 1 dulce + 1 med.', size: 'Sin café', price: 2000, group: 'solo' },
+  { id: 'banCrioSolo', name: 'Bandeja 10 criollitos', size: 'Sin café', price: 2000, group: 'solo' }
 ];
 
 const ELAB_ITEMS = [
@@ -825,6 +838,7 @@ function setPay(m) {
   currentPay = m;
   document.getElementById('payEf').classList.toggle('active', m === 'Efectivo');
   document.getElementById('payTr').classList.toggle('active', m === 'Transferencia / QR');
+  document.getElementById('payMx').classList.toggle('active', m === 'Mixto');
 }
 
 function stepQty(d) {
@@ -862,21 +876,42 @@ function updateElabUnit() {
 
 function addSale(productId) {
   const p = PRODUCTS.find(x => x.id === productId);
+  const qty = quickQty;
+  const sub = p.price * qty;
+  let cashAmount = 0, trAmount = 0;
+
+  if (currentPay === 'Mixto') {
+    const raw = prompt(`Pago mixto — ${qty}× ${p.name}\nTotal: ${fmt(sub)}\n\n¿Cuánto pagó en EFECTIVO? (el resto va a Transf./QR)`, '');
+    if (raw === null) return;
+    cashAmount = Math.round(parseFloat(raw.replace(',', '.')) || 0);
+    if (cashAmount < 0 || cashAmount > sub) {
+      alert(`Ingresá un monto entre $0 y ${fmt(sub)}.`);
+      return;
+    }
+    trAmount = sub - cashAmount;
+  } else if (currentPay === 'Efectivo') {
+    cashAmount = sub;
+  } else {
+    trAmount = sub;
+  }
+
   const now = new Date();
   state.sales.push({
     id: Date.now() + Math.random(),
     productId,
-    qty: quickQty,
+    qty,
     pay: currentPay,
+    cashAmount,
+    trAmount,
     time: now.toTimeString().slice(0, 5)
   });
-  const added = quickQty;
   quickQty = 1;
   document.getElementById('qtyVal').textContent = 1;
   saveState();
   renderAll();
   playTone('sale');
-  showToast(`+${added} ${p.name} (${currentPay === 'Efectivo' ? 'Ef.' : 'QR'})`);
+  const tag = currentPay === 'Efectivo' ? 'Ef.' : (currentPay === 'Mixto' ? `Ef ${fmt(cashAmount)} + QR ${fmt(trAmount)}` : 'QR');
+  showToast(`+${qty} ${p.name} (${tag})`);
 }
 
 function removeSale(id) {
@@ -965,7 +1000,14 @@ function calc() {
     const sub = p.price * s.qty;
     units += s.qty;
     total += sub;
-    if (s.pay === 'Efectivo') ef += sub; else tr += sub;
+    if (s.pay === 'Mixto') {
+      ef += (typeof s.cashAmount === 'number' ? s.cashAmount : 0);
+      tr += (typeof s.trAmount === 'number' ? s.trAmount : sub);
+    } else if (s.pay === 'Efectivo') {
+      ef += sub;
+    } else {
+      tr += sub;
+    }
     byP[p.id] = (byP[p.id] || 0) + s.qty;
   });
   return { units, total, ef, tr, byP };
@@ -985,14 +1027,15 @@ function renderSales() {
   }
   list.innerHTML = state.sales.slice().reverse().map(s => {
     const p = PRODUCTS.find(x => x.id === s.productId);
-    const bc = s.pay === 'Efectivo' ? 'b-ef' : 'b-tr';
+    const bc = s.pay === 'Efectivo' ? 'b-ef' : (s.pay === 'Mixto' ? 'b-mx' : 'b-tr');
+    const lbl = s.pay === 'Efectivo' ? 'Efectivo' : (s.pay === 'Mixto' ? `Mixto (Ef ${fmt(s.cashAmount)} + QR ${fmt(s.trAmount)})` : 'QR');
     return `<div class="sale-item">
       <div class="sale-info">
         <div class="s-title">${s.qty}× ${p.name}</div>
         <div class="s-sub">
           <span>${s.time}</span>
           <span>${p.size}</span>
-          <span class="badge ${bc}">${s.pay === 'Efectivo' ? 'Efectivo' : 'QR'}</span>
+          <span class="badge ${bc}">${lbl}</span>
         </div>
       </div>
       <div class="sale-right">

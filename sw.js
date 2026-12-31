@@ -1,4 +1,4 @@
-const CACHE_NAME = 'puesto-cafe-v2';
+const CACHE_NAME = 'puesto-cafe-v7';
 const ASSETS = [
   './',
   './index.html',
