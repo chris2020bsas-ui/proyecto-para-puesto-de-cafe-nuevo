@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#5c3824">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Puesto Café">
+<title>Puesto de Café — Android</title>
+<style>
+  :root {
+    --bg: #f5efe8;
+    --surface: #fffdf9;
+    --surface-alt: #ede4d8;
+    --border: #d9cbb8;
+    --text: #261912;
+    --muted: #6f5848;
+    --brand: #5c3824;
+    --brand-dark: #442718;
+    --accent: #c06c28;
+    --ok: #1f6b41;
+    --ok-bg: #e5f3eb;
+    --warn: #a04b12;
+    --warn-bg: #fbece0;
+    --danger: #a12628;
+    --danger-bg: #fce9e9;
+    --nav-h: 64px;
+    --radius: 14px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Roboto, system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.35;
+    padding-bottom: calc(var(--nav-h) + 18px + env(safe-area-inset-bottom));
+  }
+
+  /* Sticky Android Top App Bar */
+  header.app-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--brand);
+    color: #fff;
+    padding: 12px 14px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.16);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .app-bar .title-wrap h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .app-bar .title-wrap .sub {
+    font-size: 11px;
+    opacity: 0.85;
+  }
+  .app-bar .top-total {
+    text-align: right;
+  }
+  .app-bar .top-total .val {
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  .sound-btn {
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.28);
+    color: #fff;
+    border-radius: 10px;
+    width: 38px;
+    height: 38px;
+    font-size: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .sound-btn:active { background: rgba(255,255,255,0.28); }
+  .app-bar .top-total .lbl {
+    font-size: 11px;
+    opacity: 0.85;
+  }
+
+  main {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 12px 12px 24px;
+  }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 2px rgba(44,30,22,0.04);
+  }
+  .card h2 {
+    margin: 0 0 10px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--brand);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .section-lbl {
+    margin: 12px 2px 7px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+
+  /* Quick Controls Bar */
+  .controls-row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ctrl-split {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: center;
+  }
+  .pay-seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1.5px solid var(--border);
+    border-radius: 11px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .pay-seg button {
+    border: none;
+    background: transparent;
+    padding: 11px 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    min-height: 44px;
+  }
+  .pay-seg button.active.ef {
+    background: var(--ok);
+    color: #fff;
+  }
+  .pay-seg button.active.tr {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    border: 1.5px solid var(--border);
+    border-radius: 11px;
+    background: #fff;
+    overflow: hidden;
+    height: 44px;
+  }
+  .stepper button {
+    border: none;
+    background: var(--surface-alt);
+    color: var(--brand);
+    width: 40px;
+    height: 100%;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .stepper button:active { background: #dfd1bf; }
+  .stepper span {
+    min-width: 34px;
+    text-align: center;
+    font-weight: 800;
+    font-size: 16px;
+  }
+
+  /* Big Thumb POS Grid */
+  .pos-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .pos-btn {
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 13px;
+    padding: 12px 11px;
+    min-height: 82px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    touch-action: manipulation;
+  }
+  .pos-btn:active {
+    background: var(--surface-alt);
+    border-color: var(--accent);
+    transform: scale(0.97);
+  }
+  .pos-btn .p-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.25;
+  }
+  .pos-btn .p-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pos-btn .p-size {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--surface-alt);
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .pos-btn .p-price {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--brand);
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: none;
+    border-radius: 11px;
+    padding: 12px 14px;
+    min-height: 46px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    background: var(--brand);
+    color: #fff;
+    width: 100%;
+  }
+  .btn:active { background: var(--brand-dark); }
+  .btn-ok { background: var(--ok); }
+  .btn-ok:active { background: #175232; }
+  .btn-outline {
+    background: #fff;
+    color: var(--brand);
+    border: 1.5px solid var(--border);
+  }
+  .btn-outline:active { background: var(--surface-alt); }
+  .btn-sm {
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 12px;
+    border-radius: 8px;
+    width: auto;
+  }
+  .btn-del {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: 1px solid #ecc0c0;
+    border-radius: 8px;
+    min-width: 36px;
+    min-height: 36px;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  /* Inputs */
+  input[type="text"],
+  input[type="number"],
+  input[type="date"],
+  select {
+    font-family: inherit;
+    font-size: 15px;
+    padding: 10px 10px;
+    min-height: 44px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--text);
+    width: 100%;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .field label { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* KPI Cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+    margin-bottom: 12px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 12px;
+  }
+  .kpi .k-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+  .kpi .k-val { font-size: 20px; font-weight: 800; color: var(--brand); margin-top: 2px; }
+  .kpi.ok { background: var(--ok-bg); border-color: #b7dec7; }
+  .kpi.ok .k-val { color: var(--ok); }
+  .kpi.acc { background: #fcf3ea; border-color: #e6c6a7; }
+
+  /* List rows for mobile */
+  .sale-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .sale-item:last-child { border-bottom: none; }
+  .sale-info { flex: 1; min-width: 0; }
+  .sale-info .s-title { font-weight: 700; font-size: 13.5px; }
+  .sale-info .s-sub { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; margin-top: 2px; }
+  .sale-right { text-align: right; display: flex; align-items: center; gap: 8px; }
+  .sale-price { font-weight: 800; color: var(--brand); font-size: 14px; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 99px;
+    font-size: 10.5px;
+    font-weight: 700;
+  }
+  .b-ef { background: var(--ok-bg); color: var(--ok); }
+  .b-tr { background: var(--warn-bg); color: var(--warn); }
+
+  /* Compact Tables */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { background: var(--surface-alt); color: var(--brand); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  td input[type="number"] {
+    width: 62px;
+    min-height: 36px;
+    padding: 4px 6px;
+    font-size: 14px;
+    text-align: right;
+  }
+  tr.tot td { background: var(--surface-alt); font-weight: 800; border-top: 2px solid var(--border); border-bottom: none; }
+
+  .action-stack { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+
+  .empty { text-align: center; color: var(--muted); padding: 18px 8px; font-size: 13.5px; }
+
+  /* Fixed Android Bottom Navigation */
+  nav.bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -2px 8px rgba(0,0,0,0.06);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  nav.bottom-nav button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 6px 2px;
+  }
+  nav.bottom-nav button .ico { font-size: 20px; line-height: 1; }
+  nav.bottom-nav button.active {
+    color: var(--brand);
+    background: #f8f1e8;
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--nav-h) + 14px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px);
+    background: #2b1d15;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 99px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s, transform 0.18s;
+    z-index: 50;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.22);
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @media print {
+    body { background: #fff; padding-bottom: 0; font-size: 11px; }
+    header.app-bar { position: static; background: #fff; color: #000; border-bottom: 2px solid #000; box-shadow: none; }
+    nav.bottom-nav, .no-print, #toast, .btn-del { display: none !important; }
+    .view { display: none !important; }
+    .view.active { display: block !important; }
+    .card { border: 1px solid #999; box-shadow: none; }
+  }
+</style>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+</head>
+<body>
+
+<header class="app-bar">
+  <div class="title-wrap">
+    <h1>Puesto de Café</h1>
+    <div class="sub" id="barSub">Modo Android • Offline</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <button type="button" id="soundToggle" class="sound-btn no-print" onclick="toggleSound()" title="Activar/silenciar sonido" aria-label="Sonido">🔊</button>
+    <div class="top-total">
+      <div class="val" id="barTotal">$0</div>
+      <div class="lbl" id="barUnits">0 vendidas</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- VISTA 1: VENTAS -->
+  <section id="view-ventas" class="view active">
+    <div class="card no-print">
+      <div class="controls-row">
+        <div class="pay-seg">
+          <button type="button" id="payEf" class="active ef" onclick="setPay('Efectivo')">Efectivo</button>
+          <button type="button" id="payTr" class="tr" onclick="setPay('Transferencia / QR')">Transf. / QR</button>
+        </div>
+        <div class="ctrl-split">
+          <input type="date" id="salesDate" onchange="saveState()" aria-label="Fecha">
+          <div class="stepper" aria-label="Cantidad">
+            <button type="button" onclick="stepQty(-1)">−</button>
+            <span id="qtyVal">1</span>
+            <button type="button" onclick="stepQty(1)">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-lbl">Combos 180ml</div>
+    <div class="pos-grid" id="grid-180"></div>
+
+    <div class="section-lbl">Combos 240ml (+$500)</div>
+    <div class="pos-grid" id="grid-240"></div>
+
+    <div class="section-lbl">Productos sueltos</div>
+    <div class="pos-grid" id="grid-solo"></div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>
+        <span>Ventas de hoy (<span id="salesCount">0</span>)</span>
+        <button class="btn btn-outline btn-sm no-print" onclick="clearSales()">Limpiar</button>
+      </h2>
+      <div id="salesList"></div>
+    </div>
+  </section>
+
+  <!-- VISTA 2: CIERRE -->
+  <section id="view-cierre" class="view">
+    <div class="kpi-grid">
+      <div class="kpi acc">
+        <div class="k-lbl">Total vendido</div>
+        <div class="k-val" id="c-total">$0</div>
+      </div>
+      <div class="kpi ok">
+        <div class="k-lbl">Neto en caja</div>
+        <div class="k-val" id="c-net">$0</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">Efectivo</div>
+        <div class="k-val" id="c-ef">$0</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">Transf. / QR</div>
+        <div class="k-val" id="c-tr">$0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="two-col">
+        <div class="field">
+          <label for="openingCashInput">Caja inicial / cambio (ARS)</label>
+          <input type="number" id="openingCashInput" min="0" value="0" oninput="onOpeningCash()">
+        </div>
+        <div class="field">
+          <label for="expensesInput">Gastos / Retiros (ARS)</label>
+          <input type="number" id="expensesInput" min="0" value="0" oninput="onExpenses()">
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-weight:700;">
+        <span style="font-size:13px;color:var(--brand)">Efectivo esperado en caja</span>
+        <span style="font-size:16px;color:var(--brand)" id="c-cash-box">$0</span>
+      </div>
+      <button class="btn btn-ok no-print" onclick="saveClosing()">Guardar cierre en Historial</button>
+      <div class="action-stack no-print">
+        <button class="btn btn-outline" onclick="window.print()">Imprimir / PDF</button>
+        <button class="btn btn-outline" onclick="exportCSV()">Exportar Excel</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Resumen por producto</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th class="num">Llev.</th>
+              <th class="num">Vend.</th>
+              <th class="num">Sobr.</th>
+              <th class="num">Total</th>
+            </tr>
+          </thead>
+          <tbody id="summaryBody"></tbody>
+          <tfoot>
+            <tr class="tot" id="summaryTotals"></tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- VISTA 3: ELABORACIÓN -->
+  <section id="view-elaboracion" class="view">
+    <div class="card no-print">
+      <h2>
+        <span>Cargar Elaboración</span>
+        <button class="btn btn-outline btn-sm" onclick="clearElab()">Limpiar</button>
+      </h2>
+      <div class="field">
+        <label for="elabDate">Fecha</label>
+        <input type="date" id="elabDate" onchange="saveState()">
+      </div>
+      <div class="field">
+        <label for="elabProd">Producto (<span id="elabUnitHint">u</span>)</label>
+        <select id="elabProd" onchange="updateElabUnit()"></select>
+      </div>
+      <div class="two-col">
+        <div class="field">
+          <label for="elabEnv">Cant. Enviada</label>
+          <input type="number" id="elabEnv" min="0" value="0">
+        </div>
+        <div class="field">
+          <label for="elabRet">Cant. Retorno</label>
+          <input type="number" id="elabRet" min="0" value="0">
+        </div>
+      </div>
+      <div class="field">
+        <label for="elabNote">Notas (opcional)</label>
+        <input type="text" id="elabNote" placeholder="Ej. tanda mañana">
+      </div>
+      <button class="btn" onclick="addElab()">Agregar registro</button>
+    </div>
+
+    <div class="card">
+      <h2>Resumen del Día</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th class="num">Env.</th>
+              <th class="num">Ret.</th>
+              <th class="num">Ant.</th>
+              <th class="num">Disp.</th>
+            </tr>
+          </thead>
+          <tbody id="elabSumBody"></tbody>
+          <tfoot>
+            <tr class="tot" id="elabSumTot"></tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Registros (<span id="elabCount">0</span>)</h2>
+      <div id="elabList"></div>
+    </div>
+  </section>
+
+  <!-- VISTA 4: HISTORIAL / RESPALDO -->
+  <section id="view-historial" class="view">
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="k-lbl">Días guardados</div>
+        <div class="k-val" id="h-days">0</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">Unidades</div>
+        <div class="k-val" id="h-units">0</div>
+      </div>
+      <div class="kpi acc">
+        <div class="k-lbl">Total facturado</div>
+        <div class="k-val" id="h-total">$0</div>
+      </div>
+      <div class="kpi ok">
+        <div class="k-lbl">Neto acumulado</div>
+        <div class="k-val" id="h-net">$0</div>
+      </div>
+    </div>
+
+    <div class="card no-print">
+      <h2>Respaldo y datos</h2>
+      <div class="action-stack" style="margin-top:0">
+        <button class="btn btn-outline" onclick="exportBackup()">Guardar respaldo</button>
+        <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">Restaurar</button>
+      </div>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
+      <div class="action-stack">
+        <button class="btn btn-outline" onclick="exportCSV()">Exportar Excel</button>
+        <button class="btn btn-outline" onclick="window.print()">Imprimir / PDF</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Cierres guardados</h2>
+      <div id="historyList"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav no-print">
+  <button class="active" onclick="goView('ventas', this)"><span class="ico">☕</span>Ventas</button>
+  <button onclick="goView('cierre', this)"><span class="ico">💵</span>Cierre</button>
+  <button onclick="goView('elaboracion', this)"><span class="ico">🥐</span>Elab.</button>
+  <button onclick="goView('historial', this)"><span class="ico">📋</span>Historial</button>
+</nav>
+
+<div id="toast"></div>
+
+<script>
+const PRODUCTS = [
+  { id: 'crio180', name: '10 criollitos + café', size: '180ml', price: 3000, group: '180' },
+  { id: 'med180', name: '2 medialunas + café', size: '180ml', price: 3000, group: '180' },
+  { id: 'dul180', name: '1 dulce + 1 med. + café', size: '180ml', price: 3000, group: '180' },
+  { id: 'jyq180', name: '2 med. JyQ + café', size: '180ml', price: 3500, group: '180' },
+  { id: 'san180', name: 'Sándwich + café', size: '180ml', price: 3500, group: '180' },
+
+  { id: 'crio240', name: '10 criollitos + café', size: '240ml', price: 3500, group: '240' },
+  { id: 'med240', name: '2 medialunas + café', size: '240ml', price: 3500, group: '240' },
+  { id: 'dul240', name: '1 dulce + 1 med. + café', size: '240ml', price: 3500, group: '240' },
+  { id: 'jyq240', name: '2 med. JyQ + café', size: '240ml', price: 4000, group: '240' },
+  { id: 'san240', name: 'Sándwich + café', size: '240ml', price: 4000, group: '240' },
+
+  { id: 'caf180', name: 'Café solo / c. leche', size: '180ml', price: 1500, group: 'solo' },
+  { id: 'caf240', name: 'Café solo / c. leche', size: '240ml', price: 2000, group: 'solo' },
+  { id: 'ban2med', name: 'Bandeja 2 medialunas', size: 'Sin café', price: 2000, group: 'solo' }
+];
+
+const ELAB_ITEMS = [
+  { id: 'e_sf', name: 'Sándwichs de fiambre', unit: 'u' },
+  { id: 'e_mjy', name: 'Medialunas de jamón y queso', unit: 'u' },
+  { id: 'e_sm', name: 'Sándwichs de miga', unit: 'u' },
+  { id: 'e_fac', name: 'Facturas', unit: 'u' },
+  { id: 'e_crio', name: 'Criollitos', unit: 'bandejas' },
+  { id: 'e_biz', name: 'Bizcochuelos', unit: 'u' },
+  { id: 'e_bud', name: 'Budines', unit: 'u' },
+  { id: 'e_tcs', name: 'Termos de café solo', unit: 'termos' },
+  { id: 'e_tcl', name: 'Termos de café con leche', unit: 'termos' },
+  { id: 'e_agua', name: 'Agua', unit: 'L / bid.' },
+  { id: 'e_vas', name: 'Tiras de vasos', unit: 'tiras' }
+];
+
+const KEY = 'puesto_cafe_android_v1';
+let currentPay = 'Efectivo';
+let quickQty = 1;
+let toastTimer = null;
+
+function defState() {
+  return {
+    salesDate: '',
+    elabDate: '',
+    soundEnabled: true,
+    openingCash: 0,
+    expenses: 0,
+    carried: {},
+    prevLeft: {},
+    sales: [],
+    elabLog: [],
+    history: []
+  };
+}
+
+let state = (() => {
+  try {
+    const raw = localStorage.getItem(KEY);
+    return raw ? Object.assign(defState(), JSON.parse(raw)) : defState();
+  } catch (e) { return defState(); }
+})();
+
+function saveState() {
+  state.salesDate = document.getElementById('salesDate').value;
+  state.elabDate = document.getElementById('elabDate').value;
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function fmt(n) {
+  return '$' + Math.round(n || 0).toLocaleString('es-AR');
+}
+
+let audioCtx = null;
+function playTone(type) {
+  if (state.soundEnabled === false) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    if (type === 'sale') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.exponentialRampToValueAtTime(990, now + 0.08);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.start(now); osc.stop(now + 0.15);
+      if (navigator.vibrate) navigator.vibrate(18);
+    } else if (type === 'del') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.exponentialRampToValueAtTime(160, now + 0.09);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.start(now); osc.stop(now + 0.12);
+    } else {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(420, now + 0.04);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.start(now); osc.stop(now + 0.06);
+      if (navigator.vibrate) navigator.vibrate(10);
+    }
+  } catch (e) {}
+}
+
+function toggleSound() {
+  state.soundEnabled = state.soundEnabled === false ? true : false;
+  saveState();
+  syncSoundIcon();
+  if (state.soundEnabled) {
+    playTone('click');
+    showToast('Sonido activado');
+  } else {
+    showToast('Sonido silenciado');
+  }
+}
+
+function syncSoundIcon() {
+  const btn = document.getElementById('soundToggle');
+  if (btn) btn.textContent = state.soundEnabled === false ? '🔇' : '🔊';
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1400);
+}
+
+function goView(name, btn) {
+  playTone('click');
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.querySelectorAll('nav.bottom-nav button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function setPay(m) {
+  playTone('click');
+  currentPay = m;
+  document.getElementById('payEf').classList.toggle('active', m === 'Efectivo');
+  document.getElementById('payTr').classList.toggle('active', m === 'Transferencia / QR');
+}
+
+function stepQty(d) {
+  playTone('click');
+  quickQty = Math.max(1, quickQty + d);
+  document.getElementById('qtyVal').textContent = quickQty;
+}
+
+function buildPOS() {
+  ['180', '240', 'solo'].forEach(g => {
+    const box = document.getElementById('grid-' + g);
+    box.innerHTML = PRODUCTS.filter(p => p.group === g).map(p =>
+      `<button type="button" class="pos-btn" onclick="addSale('${p.id}')">
+        <div class="p-name">${p.name}</div>
+        <div class="p-foot">
+          <span class="p-size">${p.size}</span>
+          <span class="p-price">${fmt(p.price)}</span>
+        </div>
+      </button>`
+    ).join('');
+  });
+}
+
+function buildElabSelect() {
+  document.getElementById('elabProd').innerHTML = ELAB_ITEMS.map(i =>
+    `<option value="${i.id}">${i.name}</option>`
+  ).join('');
+  updateElabUnit();
+}
+
+function updateElabUnit() {
+  const item = ELAB_ITEMS.find(x => x.id === document.getElementById('elabProd').value);
+  document.getElementById('elabUnitHint').textContent = item ? item.unit : '';
+}
+
+function addSale(productId) {
+  const p = PRODUCTS.find(x => x.id === productId);
+  const now = new Date();
+  state.sales.push({
+    id: Date.now() + Math.random(),
+    productId,
+    qty: quickQty,
+    pay: currentPay,
+    time: now.toTimeString().slice(0, 5)
+  });
+  const added = quickQty;
+  quickQty = 1;
+  document.getElementById('qtyVal').textContent = 1;
+  saveState();
+  renderAll();
+  playTone('sale');
+  showToast(`+${added} ${p.name} (${currentPay === 'Efectivo' ? 'Ef.' : 'QR'})`);
+}
+
+function removeSale(id) {
+  playTone('del');
+  state.sales = state.sales.filter(s => s.id !== id);
+  saveState();
+  renderAll();
+}
+
+function clearSales() {
+  if (!state.sales.length && !state.expenses && !state.openingCash) return;
+  if (!confirm('¿Borrar las ventas cargadas hoy?')) return;
+  state.sales = [];
+  state.openingCash = 0;
+  state.expenses = 0;
+  document.getElementById('openingCashInput').value = 0;
+  document.getElementById('expensesInput').value = 0;
+  saveState();
+  renderAll();
+}
+
+function onCarried(id, v) {
+  state.carried[id] = Math.max(0, parseInt(v, 10) || 0);
+  saveState();
+  renderSummary();
+}
+
+function onOpeningCash() {
+  state.openingCash = Math.max(0, parseInt(document.getElementById('openingCashInput').value, 10) || 0);
+  saveState();
+  renderSummary();
+}
+
+function onExpenses() {
+  state.expenses = Math.max(0, parseInt(document.getElementById('expensesInput').value, 10) || 0);
+  saveState();
+  renderSummary();
+}
+
+function addElab() {
+  const itemId = document.getElementById('elabProd').value;
+  const env = Math.max(0, parseFloat(document.getElementById('elabEnv').value) || 0);
+  const ret = Math.max(0, parseFloat(document.getElementById('elabRet').value) || 0);
+  const note = document.getElementById('elabNote').value.trim();
+  if (!env && !ret) { showToast('Ingresá una cantidad'); return; }
+  state.elabLog.push({
+    id: Date.now() + Math.random(),
+    date: document.getElementById('elabDate').value || '',
+    itemId, env, ret, note
+  });
+  document.getElementById('elabEnv').value = 0;
+  document.getElementById('elabRet').value = 0;
+  document.getElementById('elabNote').value = '';
+  saveState();
+  renderElab();
+  playTone('sale');
+  showToast('Elaboración agregada');
+}
+
+function removeElab(id) {
+  state.elabLog = state.elabLog.filter(e => e.id !== id);
+  saveState();
+  renderElab();
+}
+
+function clearElab() {
+  if (!state.elabLog.length) return;
+  if (!confirm('¿Borrar los registros de elaboración?')) return;
+  state.elabLog = [];
+  saveState();
+  renderElab();
+}
+
+function onPrevLeft(id, v) {
+  state.prevLeft[id] = Math.max(0, parseFloat(v) || 0);
+  saveState();
+  renderElab();
+}
+
+function calc() {
+  let units = 0, total = 0, ef = 0, tr = 0;
+  const byP = {};
+  state.sales.forEach(s => {
+    const p = PRODUCTS.find(x => x.id === s.productId);
+    if (!p) return;
+    const sub = p.price * s.qty;
+    units += s.qty;
+    total += sub;
+    if (s.pay === 'Efectivo') ef += sub; else tr += sub;
+    byP[p.id] = (byP[p.id] || 0) + s.qty;
+  });
+  return { units, total, ef, tr, byP };
+}
+
+function renderSales() {
+  const { units, total } = calc();
+  document.getElementById('barTotal').textContent = fmt(total);
+  document.getElementById('barUnits').textContent = `${units} vendida${units === 1 ? '' : 's'}`;
+  document.getElementById('salesCount').textContent = state.sales.length;
+  document.getElementById('barSub').textContent = state.salesDate ? state.salesDate : 'Modo Android • Offline';
+
+  const list = document.getElementById('salesList');
+  if (!state.sales.length) {
+    list.innerHTML = '<div class="empty">Tocá un producto arriba para anotar tu primera venta.</div>';
+    return;
+  }
+  list.innerHTML = state.sales.slice().reverse().map(s => {
+    const p = PRODUCTS.find(x => x.id === s.productId);
+    const bc = s.pay === 'Efectivo' ? 'b-ef' : 'b-tr';
+    return `<div class="sale-item">
+      <div class="sale-info">
+        <div class="s-title">${s.qty}× ${p.name}</div>
+        <div class="s-sub">
+          <span>${s.time}</span>
+          <span>${p.size}</span>
+          <span class="badge ${bc}">${s.pay === 'Efectivo' ? 'Efectivo' : 'QR'}</span>
+        </div>
+      </div>
+      <div class="sale-right">
+        <div class="sale-price">${fmt(p.price * s.qty)}</div>
+        <button class="btn-del no-print" onclick="removeSale(${s.id})">×</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderSummary() {
+  const { units, total, ef, tr, byP } = calc();
+  document.getElementById('c-total').textContent = fmt(total);
+  document.getElementById('c-ef').textContent = fmt(ef);
+  document.getElementById('c-tr').textContent = fmt(tr);
+  const opening = state.openingCash || 0;
+  const expenses = state.expenses || 0;
+  document.getElementById('c-net').textContent = fmt(total - expenses);
+  document.getElementById('c-cash-box').textContent = fmt(opening + ef - expenses);
+
+  let sCar = 0, sLeft = 0;
+  document.getElementById('summaryBody').innerHTML = PRODUCTS.map(p => {
+    const car = state.carried[p.id] || 0;
+    const sol = byP[p.id] || 0;
+    const left = car - sol;
+    sCar += car; sLeft += left;
+    return `<tr>
+      <td><strong>${p.name}</strong><br><span style="font-size:11px;color:var(--muted)">${p.size} • ${fmt(p.price)}</span></td>
+      <td class="num"><input type="number" min="0" value="${car}" onchange="onCarried('${p.id}', this.value)"></td>
+      <td class="num"><strong>${sol}</strong></td>
+      <td class="num">${left}</td>
+      <td class="num"><strong>${fmt(sol * p.price)}</strong></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('summaryTotals').innerHTML =
+    `<td>TOTAL</td><td class="num">${sCar}</td><td class="num">${units}</td><td class="num">${sLeft}</td><td class="num">${fmt(total)}</td>`;
+}
+
+function renderElab() {
+  const envM = {}, retM = {};
+  state.elabLog.forEach(e => {
+    envM[e.itemId] = (envM[e.itemId] || 0) + e.env;
+    retM[e.itemId] = (retM[e.itemId] || 0) + e.ret;
+  });
+
+  let tEnv = 0, tRet = 0, tPrev = 0, tDisp = 0;
+  document.getElementById('elabSumBody').innerHTML = ELAB_ITEMS.map(i => {
+    const env = envM[i.id] || 0;
+    const ret = retM[i.id] || 0;
+    const prev = state.prevLeft[i.id] || 0;
+    const disp = env + prev - ret;
+    tEnv += env; tRet += ret; tPrev += prev; tDisp += disp;
+    return `<tr>
+      <td><strong>${i.name}</strong><br><span style="font-size:11px;color:var(--muted)">${i.unit}</span></td>
+      <td class="num"><strong>${env}</strong></td>
+      <td class="num">${ret}</td>
+      <td class="num"><input type="number" min="0" value="${prev}" onchange="onPrevLeft('${i.id}', this.value)"></td>
+      <td class="num"><strong>${disp}</strong></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('elabSumTot').innerHTML =
+    `<td>TOTAL</td><td class="num">${tEnv}</td><td class="num">${tRet}</td><td class="num">${tPrev}</td><td class="num">${tDisp}</td>`;
+
+  document.getElementById('elabCount').textContent = state.elabLog.length;
+  const el = document.getElementById('elabList');
+  if (!state.elabLog.length) {
+    el.innerHTML = '<div class="empty">Sin registros cargados todavía.</div>';
+    return;
+  }
+  el.innerHTML = state.elabLog.slice().reverse().map(e => {
+    const i = ELAB_ITEMS.find(x => x.id === e.itemId);
+    return `<div class="sale-item">
+      <div class="sale-info">
+        <div class="s-title">${i ? i.name : e.itemId}</div>
+        <div class="s-sub">
+          <span>${e.date || 'Sin fecha'}</span>
+          <span>Env: <strong>${e.env}</strong></span>
+          <span>Ret: <strong>${e.ret}</strong></span>
+          ${e.note ? `<span>• ${e.note}</span>` : ''}
+        </div>
+      </div>
+      <button class="btn-del no-print" onclick="removeElab(${e.id})">×</button>
+    </div>`;
+  }).join('');
+}
+
+function saveClosing() {
+  const { units, total, ef, tr } = calc();
+  if (!units) { showToast('No hay ventas para guardar'); return; }
+  const d = state.salesDate || prompt('Fecha del cierre (ej. 29/12/2026):', '');
+  if (!d) return;
+  const exp = state.expenses || 0;
+  const open = state.openingCash || 0;
+  state.history.push({ id: Date.now() + Math.random(), date: d, units, ef, tr, total, openingCash: open, expenses: exp, net: total - exp });
+  saveState();
+  renderHistory();
+  playTone('sale');
+  showToast('Cierre guardado en Historial');
+}
+
+function removeHistory(id) {
+  if (!confirm('¿Eliminar este cierre?')) return;
+  state.history = state.history.filter(h => h.id !== id);
+  saveState();
+  renderHistory();
+}
+
+function renderHistory() {
+  let u = 0, t = 0, n = 0;
+  state.history.forEach(h => { u += h.units; t += h.total; n += h.net; });
+  document.getElementById('h-days').textContent = state.history.length;
+  document.getElementById('h-units').textContent = u;
+  document.getElementById('h-total').textContent = fmt(t);
+  document.getElementById('h-net').textContent = fmt(n);
+
+  const el = document.getElementById('historyList');
+  if (!state.history.length) {
+    el.innerHTML = '<div class="empty">Todavía no guardaste ningún cierre diario.</div>';
+    return;
+  }
+  el.innerHTML = state.history.slice().reverse().map(h =>
+    `<div class="sale-item">
+      <div class="sale-info">
+        <div class="s-title">${h.date} • ${h.units} u.</div>
+        <div class="s-sub">
+          <span>Ini: ${fmt(h.openingCash || 0)}</span>
+          <span>Ef: ${fmt(h.ef)}</span>
+          <span>QR: ${fmt(h.tr)}</span>
+          <span>Gastos: ${fmt(h.expenses)}</span>
+        </div>
+      </div>
+      <div class="sale-right">
+        <div style="text-align:right">
+          <div class="sale-price">${fmt(h.total)}</div>
+          <div style="font-size:11px;color:var(--ok);font-weight:700">Neto ${fmt(h.net)}</div>
+        </div>
+        <button class="btn-del no-print" onclick="removeHistory(${h.id})">×</button>
+      </div>
+    </div>`
+  ).join('');
+}
+
+function exportCSV() {
+  const { byP } = calc();
+  let csv = 'Fecha;Producto;Tamano;Precio;Llevada;Vendida;Sobrante;Total\n';
+  PRODUCTS.forEach(p => {
+    const car = state.carried[p.id] || 0;
+    const sol = byP[p.id] || 0;
+    csv += `${state.salesDate || ''};"${p.name}";${p.size};${p.price};${car};${sol};${car - sol};${sol * p.price}\n`;
+  });
+  csv += '\nELABORACION\nFecha;Producto;Unidad;Enviada;Retorno;Notas\n';
+  state.elabLog.forEach(e => {
+    const i = ELAB_ITEMS.find(x => x.id === e.itemId);
+    csv += `${e.date || ''};"${i ? i.name : e.itemId}";"${i ? i.unit : ''}";${e.env};${e.ret};"${(e.note || '').replace(/"/g, '""')}"\n`;
+  });
+  dl(csv, 'puesto_cafe_android_' + (state.salesDate || 'dia') + '.csv', 'text/csv;charset=utf-8;');
+}
+
+function exportBackup() {
+  dl(JSON.stringify(state, null, 2), 'respaldo_puesto_cafe.json', 'application/json');
+  showToast('Respaldo descargado');
+}
+
+function importBackup(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      state = Object.assign(defState(), JSON.parse(e.target.result));
+      saveState();
+      sync();
+      renderAll();
+      showToast('Respaldo restaurado');
+    } catch (err) {
+      alert('Archivo inválido.');
+    }
+  };
+  r.readAsText(file);
+  ev.target.value = '';
+}
+
+function dl(content, name, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 500);
+}
+
+function sync() {
+  document.getElementById('salesDate').value = state.salesDate || '';
+  document.getElementById('elabDate').value = state.elabDate || '';
+  document.getElementById('openingCashInput').value = state.openingCash || 0;
+  document.getElementById('expensesInput').value = state.expenses || 0;
+  syncSoundIcon();
+}
+
+function renderAll() {
+  renderSales();
+  renderSummary();
+  renderElab();
+  renderHistory();
+}
+
+buildPOS();
+buildElabSelect();
+sync();
+renderAll();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
